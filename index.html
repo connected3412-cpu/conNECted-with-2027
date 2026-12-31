@@ -465,6 +465,10 @@
     } else {
       countSP.textContent = '距 ' + CONFIG.year + ' 春节还有 ' + Math.floor(leftSP / 86400000) + ' 天';
     }
+    if (fw && !boostTimer) {
+      var pv = Math.round(levelFor(leftNY) * 10) / 10;
+      if (pv !== fwLevel) { fwLevel = pv; fw.updateOptions(fwOptionsFor(pv)); }
+    }
   }
   tick();
   setInterval(tick, 1000);
@@ -497,13 +501,30 @@
     });
     fw.start();
   }
+  /* 越接近 0 点烟花越密：6 小时内从默认强度升到最密，0 点后保持庆祝密度 */
+  var fwLevel = -1;
+  function levelFor(left) {
+    if (left <= 0) return 1;
+    var H = 6 * 3600 * 1000;
+    if (left >= H) return 0;
+    return 1 - left / H;
+  }
+  function fwOptionsFor(p) {
+    return {
+      intensity: Math.round(24 + p * 40),
+      delay: { min: Math.round(30 - p * 6), max: Math.round(60 - p * 12) },
+      particles: 60
+    };
+  }
   var boostTimer = 0;
   function boost() {
     if (!fw) return;
     fw.updateOptions({ intensity: 70, delay: { min: 12, max: 30 }, particles: 70 });
     clearTimeout(boostTimer);
     boostTimer = setTimeout(function () {
-      fw.updateOptions({ intensity: 24, delay: { min: 30, max: 60 }, particles: 60 });
+      boostTimer = 0;
+      fwLevel = Math.round(levelFor(targetNY - Date.now()) * 10) / 10;
+      fw.updateOptions(fwOptionsFor(fwLevel));
     }, 1600);
   }
 

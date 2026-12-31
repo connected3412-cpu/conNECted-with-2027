@@ -954,24 +954,21 @@
     startDm();
   }
 
-  /* —— 拆信封：按住后向上滑打开；按住时左右滑可以拖动一点 —— */
-  var envDragOn = false, envStartX = 0, envStartY = 0, envDx = 0, envUpDy = 0, envDone = false;
+  /* —— 拆信封：按住后向上滑打开 —— */
+  var envDragOn = false, envStartY = 0, envUpDy = 0, envDone = false;
   function envDown(e) {
     if (envDragOn || envDone || envStage.hidden) return;
     envDragOn = true;
-    envStartX = e.clientX;
     envStartY = e.clientY;
     env.classList.add('drag');
     try { env.setPointerCapture(e.pointerId); } catch (err) {}
   }
   function envMove(e) {
     if (!envDragOn) return;
-    var dx = e.clientX - envStartX;
     var dy = e.clientY - envStartY;
     envUpDy = Math.max(0, -dy);
-    envDx = Math.max(-42, Math.min(42, dx));
     var k = Math.min(1, envUpDy / (window.innerHeight * 0.5));
-    env.style.transform = 'translate(' + envDx + 'px,' + (-envUpDy) + 'px) rotate(' + (envDx * 0.12) + 'deg)';
+    env.style.transform = 'translateY(' + (-envUpDy) + 'px)';
     env.style.opacity = String(1 - k * 0.45);
   }
   function envUp() {
@@ -986,7 +983,6 @@
       env.style.transform = '';
       env.style.opacity = '';
     }
-    envDx = 0;
     envUpDy = 0;
   }
   env.addEventListener('pointerdown', envDown);

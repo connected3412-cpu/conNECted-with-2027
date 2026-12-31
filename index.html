@@ -593,15 +593,68 @@
     giftHint.textContent = again ? '每人限抽一次 · 点任意处收起' : '点任意处收起';
     gift.hidden = false;
   }
+  /* —— 一次一人：Supabase 后端（device 主键 = 一台设备只能有一条记录） —— */
+  var SUPABASE_URL = 'https://hcblknkxwkltmvjpseab.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_QfCia3pCwcWSKy4e6JXhHQ_0uXi6UXs';
+  var DEVICE_KEY = 'conn-2027-device';
+  function getDevice() {
+    var d = '';
+    try { d = localStorage.getItem(DEVICE_KEY) || ''; } catch (e) {}
+    if (!d) {
+      d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem(DEVICE_KEY, d); } catch (e) {}
+    }
+    return d;
+  }
+  function sbHeaders() {
+    return { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+  }
+  function fetchRemoteGift(device) {
+    return fetch(SUPABASE_URL + '/rest/v1/gift_draws?device=eq.' + encodeURIComponent(device) + '&select=gift', { headers: sbHeaders() })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) { return rows && rows[0] ? rows[0].gift : null; })
+      .catch(function () { return null; });
+  }
+  function insertRemoteGift(device, data) {
+    return fetch(SUPABASE_URL + '/rest/v1/gift_draws', {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({ device: device, gift: data })
+    }).then(function (r) { return r.status === 201; }).catch(function () { return false; });
+  }
+  var drawing = false;
   function drawGift() {
+    if (drawing) return;
     var saved = loadGift();
     if (saved) { showGift(saved, true); return; }
-    var data = rollGift();
-    try { localStorage.setItem(GIFT_KEY, JSON.stringify(data)); } catch (e) {}
+    drawing = true;
+    giftBtn.disabled = true;
+    var device = getDevice();
+    var fresh = rollGift();
+    try { localStorage.setItem(GIFT_KEY, JSON.stringify(fresh)); } catch (e) {}
+    drawing = false;
+    giftBtn.disabled = false;
     giftBtn.textContent = '🎁 看看我的礼物';
-    showGift(data, false);
+    showGift(fresh, false);
     confettiSide();
     boost();
+    /* 后台同步后端：有历史记录以后端为准；没有就写入 */
+    fetchRemoteGift(device).then(function (remote) {
+      if (remote) {
+        try { localStorage.setItem(GIFT_KEY, JSON.stringify(remote)); } catch (e) {}
+        showGift(remote, true);
+        return;
+      }
+      insertRemoteGift(device, fresh).then(function (ok) {
+        if (ok) return;
+        fetchRemoteGift(device).then(function (again) {
+          if (again) {
+            try { localStorage.setItem(GIFT_KEY, JSON.stringify(again)); } catch (e) {}
+            showGift(again, true);
+          }
+        });
+      });
+    }).catch(function () {});
   }
   giftBtn.addEventListener('click', drawGift);
   gift.addEventListener('click', function (e) { e.stopPropagation(); gift.hidden = true; });

@@ -132,7 +132,7 @@
     box-shadow: 0 26px 60px -18px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(201, 154, 69, .4), inset 0 0 0 5px rgba(253, 246, 231, .95), inset 0 0 0 6px rgba(201, 154, 69, .22);
     animation: cardIn .7s cubic-bezier(.2, .8, .2, 1) both;
   }
-  .card.flip { animation: none; }
+  .card.flip { animation: none; box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(201, 154, 69, .4); }
   @keyframes cardIn { from { opacity: 0; transform: translateY(26px) scale(.985); } to { opacity: 1; transform: none; } }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 12px; margin-bottom: 20px; border-bottom: 1px solid rgba(181, 64, 47, .25); font-size: 13px; letter-spacing: .08em; color: #8a6a4a; }
   .head b { font-weight: 600; color: var(--red); letter-spacing: .12em; }
@@ -975,23 +975,27 @@
     card.hidden = false;
     document.body.classList.add('shown');
     var delay = 260;
+    var flip = false;
     if (!reduce && pr && pr.width > 0) {
       var cr = card.getBoundingClientRect();
       if (cr.width > 0) {
         var s = pr.width / cr.width;
+        flip = true;
         card.classList.add('flip');
         card.style.transition = 'none';
         card.style.transformOrigin = 'top left';
         card.style.transform = 'translate(' + (pr.left - cr.left) + 'px,' + (pr.top - cr.top) + 'px) scale(' + s + ')';
         card.style.opacity = '0.9';
+        card.style.willChange = 'transform, opacity';
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
-            card.style.transition = 'transform .6s cubic-bezier(.2, .8, .2, 1), opacity .45s ease';
+            card.style.transition = 'transform .5s cubic-bezier(.2, .8, .2, 1), opacity .4s ease';
             card.style.transform = 'none';
             card.style.opacity = '1';
           });
         });
-        delay = 480;
+        setTimeout(function () { card.style.willChange = ''; }, 700);
+        delay = 640;
       }
     }
     var els = card.querySelectorAll('.salute, .line, .timeline, .couplet, .sig');
@@ -1000,9 +1004,15 @@
         setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : delay + i * 150);
       })(els[i], i);
     }
-    confettiSide();
-    setTimeout(confettiRain, 500);
-    startDm();
+    if (flip) {
+      setTimeout(confettiSide, 620);
+      setTimeout(confettiRain, 900);
+      setTimeout(startDm, 1000);
+    } else {
+      confettiSide();
+      setTimeout(confettiRain, 500);
+      startDm();
+    }
   }
 
   /* —— 点信封中间的封口福印拆开：封舌翻开 → 信纸抽出 → 展开信件 —— */

@@ -105,6 +105,21 @@
   @keyframes blink { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
   .count { margin: 18px 0 0; font-size: 12px; letter-spacing: .12em; color: rgba(249, 233, 191, .5); font-variant-numeric: tabular-nums; }
 
+  /* 拆信封 */
+  .env-stage { position: relative; z-index: 4; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 90px 0 40px; }
+  .env { position: relative; width: min(330px, 86vw); aspect-ratio: 1.55 / 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .28s ease, opacity .28s ease; will-change: transform; }
+  .env:focus-visible { outline: 2px solid var(--gold); outline-offset: 8px; border-radius: 14px; }
+  .env.drag { transition: none; cursor: grabbing; }
+  .env.open { transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .45s ease; transform: translateX(120vw) rotate(14deg) !important; opacity: 0 !important; pointer-events: none; }
+  .env-body { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(140deg, #c04432 0%, #9c2c22 55%, #7d1e18 100%); box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(233, 199, 127, .4); }
+  .env-body::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(to bottom left, transparent calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% + 1px), transparent calc(50% + 1px)); }
+  .env-flap { position: absolute; left: 0; top: 0; width: 100%; height: 54%; background: linear-gradient(180deg, #d0523f, #a83026); clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 12px 12px 0 0; }
+  .env-seal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%; background: #f7eddc; color: #b5402f; display: grid; place-items: center; font-size: 28px; border: 2px solid #e6d5ae; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); z-index: 2; }
+  .env-tear { position: absolute; right: -3px; top: 6%; bottom: 6%; width: 8px; background: repeating-linear-gradient(180deg, #f7eddc 0 7px, transparent 7px 14px); border-radius: 2px; opacity: 0; transition: opacity .2s; z-index: 3; }
+  .env.drag .env-tear { opacity: .9; }
+  .env-to { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; letter-spacing: .2em; color: rgba(249, 233, 191, .6); }
+  .env-tip { margin: 30px 0 0; font-size: 13px; letter-spacing: .16em; color: rgba(249, 233, 191, .62); animation: blink 2.4s ease-in-out infinite; }
+
   /* 贺卡 */
   .card {
     margin: 64px 0 20px; padding: 32px 24px 26px;
@@ -179,12 +194,17 @@
   .fortune-tag { display: inline-block; padding: 4px 14px; border: 1px solid var(--red); border-radius: 999px; color: var(--red); font-size: 12px; letter-spacing: .2em; }
   .fortune-text { margin: 16px 0 14px; font-size: 17px; line-height: 1.9; letter-spacing: .04em; }
   .fortune-card small { color: #9a7a58; font-size: 11px; letter-spacing: .1em; }
+  .pay-img { display: block; width: 100%; max-width: 230px; margin: 12px auto 8px; border-radius: 10px; box-shadow: 0 12px 26px -12px rgba(0, 0, 0, .5); }
+  .pay-text { margin: 6px 0 8px; font-size: 16px; letter-spacing: .06em; color: #5d3d28; }
   .fortune.closing { animation: fadeOut .26s ease both; }
   .fortune.closing .fortune-card { animation: cardOut .24s ease both; }
   @keyframes fadeOut { to { opacity: 0; } }
   @keyframes cardOut { to { opacity: 0; transform: scale(.92) translateY(10px); } }
 
   .credit { position: relative; z-index: 4; margin: 18px auto 0; padding: 0 18px calc(env(safe-area-inset-bottom) + 18px); max-width: 520px; text-align: center; font-size: 11px; letter-spacing: .04em; line-height: 1.9; color: rgba(249, 233, 191, .35); }
+  .made-by { appearance: none; border: 0; background: none; font: inherit; font-size: 12px; letter-spacing: .18em; color: rgba(249, 233, 191, .55); cursor: pointer; padding: 6px 10px; border-bottom: 1px dotted rgba(249, 233, 191, .3); }
+  .made-by:hover { color: var(--gold); }
+  .made-by:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .credit a { color: rgba(249, 233, 191, .55); text-decoration: none; border-bottom: 1px dotted rgba(249, 233, 191, .25); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -215,6 +235,17 @@
     <p class="tip">轻触屏幕 · 点亮新年<small>（点一下不会爆炸）</small></p>
     <p class="count" id="countNewYear"></p>
   </button>
+
+  <section class="env-stage" id="envStage" hidden aria-label="拆开信封">
+    <div class="env" id="env" role="button" tabindex="0" aria-label="向右滑动撕开信封">
+      <div class="env-body"></div>
+      <div class="env-flap" aria-hidden="true"></div>
+      <div class="env-seal" aria-hidden="true">福</div>
+      <div class="env-tear" aria-hidden="true"></div>
+      <div class="env-to" aria-hidden="true">致 · 我的朋友</div>
+    </div>
+    <p class="env-tip">按住信封，向右滑动撕开它 →</p>
+  </section>
 
   <article class="card" id="card" hidden>
     <header class="head">
@@ -267,9 +298,17 @@
   </div>
 </div>
 
+<div class="fortune" id="pay" hidden role="dialog" aria-label="红包">
+  <div class="fortune-card">
+    <span class="fortune-tag">发 红 包</span>
+    <img class="pay-img" src="vendor/wechat-pay.jpg" alt="微信收款码" />
+    <p class="pay-text">扫码给我发个红包 🧧</p>
+    <small>微信扫码 / 长按识别 · 点任意处收起</small>
+  </div>
+</div>
+
 <footer class="credit">
-  开源致谢：<a href="https://github.com/crashmax-dev/fireworks-js" target="_blank" rel="noopener">fireworks-js</a>（MIT）·
-  <a href="https://github.com/catdad/canvas-confetti" target="_blank" rel="noopener">canvas-confetti</a>（ISC）
+  <button class="made-by" id="madeBy" type="button">made by conNECted</button>
 </footer>
 
 <script src="vendor/fireworks-js.umd.js"></script>
@@ -321,6 +360,10 @@
   var prizeList = document.getElementById('prizeList');
   var prizeListBody = document.getElementById('prizeListBody');
   var musicBtn = document.getElementById('musicBtn');
+  var envStage = document.getElementById('envStage');
+  var env = document.getElementById('env');
+  var madeBy = document.getElementById('madeBy');
+  var pay = document.getElementById('pay');
 
   /* —— 渲染内容 —— */
   document.getElementById('year').textContent = CONFIG.year;
@@ -891,19 +934,64 @@
     cover.classList.add('out');
     setTimeout(function () {
       cover.hidden = true;
-      card.hidden = false;
-      var els = card.querySelectorAll('.salute, .line, .timeline, .couplet, .sig');
-      for (var i = 0; i < els.length; i++) {
-        (function (el, i) {
-          setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : 260 + i * 150);
-        })(els[i], i);
-      }
-      confettiSide();
-      setTimeout(confettiRain, 500);
-      startDm();
+      if (reduce) { showLetter(); return; }
+      envStage.hidden = false;
     }, reduce ? 0 : 480);
   }
   cover.addEventListener('click', openCard);
+
+  function showLetter() {
+    envStage.hidden = true;
+    card.hidden = false;
+    var els = card.querySelectorAll('.salute, .line, .timeline, .couplet, .sig');
+    for (var i = 0; i < els.length; i++) {
+      (function (el, i) {
+        setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : 260 + i * 150);
+      })(els[i], i);
+    }
+    confettiSide();
+    setTimeout(confettiRain, 500);
+    startDm();
+  }
+
+  /* —— 拆信封：按住信封向右滑，滑过阈值撕开 —— */
+  var envDragOn = false, envStartX = 0, envDx = 0, envDone = false;
+  function envDown(e) {
+    if (envDragOn || envDone || envStage.hidden) return;
+    envDragOn = true;
+    envStartX = e.clientX;
+    env.classList.add('drag');
+    try { env.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  function envMove(e) {
+    if (!envDragOn) return;
+    envDx = Math.max(0, e.clientX - envStartX);
+    var k = Math.min(1, envDx / (window.innerWidth * 0.9));
+    env.style.transform = 'translateX(' + envDx + 'px) rotate(' + (envDx * 0.02) + 'deg)';
+    env.style.opacity = String(1 - k * 0.5);
+  }
+  function envUp() {
+    if (!envDragOn) return;
+    envDragOn = false;
+    env.classList.remove('drag');
+    if (envDx > Math.min(140, window.innerWidth * 0.3)) {
+      envDone = true;
+      env.classList.add('open');
+      setTimeout(showLetter, 460);
+    } else {
+      env.style.transform = '';
+      env.style.opacity = '';
+    }
+    envDx = 0;
+  }
+  env.addEventListener('pointerdown', envDown);
+  env.addEventListener('pointermove', envMove);
+  env.addEventListener('pointerup', envUp);
+  env.addEventListener('pointercancel', envUp);
+
+  /* —— made by conNECted → 微信收款码 —— */
+  madeBy.addEventListener('click', function () { openPop(pay); });
+  pay.addEventListener('click', function (e) { e.stopPropagation(); closePop(pay); });
 
   fireBtn.addEventListener('click', function () { SFX.burst(12); boost(); confettiSide(); });
   partyBtn.addEventListener('click', function () { SFX.burst(10); confettiRain(); });

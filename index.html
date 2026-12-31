@@ -75,6 +75,9 @@
     transition: opacity .5s ease, transform .5s ease;
   }
   .cover.out { opacity: 0; transform: translateY(-10px) scale(.97); pointer-events: none; }
+  .cover.nudge { animation: nudge .36s ease; }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  body.locked .count { font-size: 15px; letter-spacing: .14em; color: var(--gold); }
   .cover:focus-visible { outline: 2px solid var(--gold); outline-offset: -10px; border-radius: 18px; }
   .zodiac { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 13px; letter-spacing: .32em; color: var(--gold); opacity: .85; }
   .zodiac .dot { opacity: .5; }
@@ -243,7 +246,7 @@
     <div class="year" id="year">2027</div>
     <div class="sub">新年快乐</div>
     <div class="seal" aria-hidden="true">福</div>
-    <p class="tip">轻触屏幕 · 点亮新年<small>（点一下不会爆炸）</small></p>
+    <p class="tip" id="coverTip">轻触屏幕 · 点亮新年<small>（点一下不会爆炸）</small></p>
     <p class="count" id="countNewYear"></p>
   </button>
 
@@ -413,8 +416,19 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   var targetNY = new Date(CONFIG.year, 0, 1, 0, 0, 0).getTime();
   var targetSP = new Date(CONFIG.springFestival[0], CONFIG.springFestival[1], CONFIG.springFestival[2], 0, 0, 0).getTime();
+  /* 2027-01-01 00:00 之前锁定：只能看倒计时，不能拆信 */
+  var coverTip = document.getElementById('coverTip');
+  var TIP_OPEN = '轻触屏幕 · 点亮新年<small>（点一下不会爆炸）</small>';
+  var TIP_LOCK = '还没到 ' + CONFIG.year + ' · 倒计时结束才能拆信<small>到了 0 点，轻触屏幕打开</small>';
+  var locked = Date.now() < targetNY;
+  if (locked) { coverTip.innerHTML = TIP_LOCK; document.body.classList.add('locked'); }
   function tick() {
     var now = Date.now();
+    if (locked && now >= targetNY) {
+      locked = false;
+      coverTip.innerHTML = TIP_OPEN;
+      document.body.classList.remove('locked');
+    }
     var leftNY = targetNY - now;
     if (leftNY <= 0) {
       countNY.textContent = CONFIG.year + ' 新年快乐';
@@ -951,6 +965,12 @@
   }
   function openCard() {
     if (opened) return;
+    if (locked) {
+      cover.classList.remove('nudge');
+      void cover.offsetWidth;
+      cover.classList.add('nudge');
+      return;
+    }
     opened = true;
     SFX.burst(18);
     if (musicBtn.classList.contains('on')) setMusic(true);

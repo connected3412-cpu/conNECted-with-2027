@@ -38,6 +38,16 @@
   .dm { position: absolute; left: 100%; white-space: nowrap; color: rgba(249, 233, 191, .8); text-shadow: 0 1px 6px rgba(0, 0, 0, .65); letter-spacing: .08em; animation-name: dmRun; animation-timing-function: linear; animation-fill-mode: forwards; }
   @keyframes dmRun { from { transform: translateX(0); } to { transform: translateX(calc(-100vw - 100%)); } }
 
+  /* 音乐开关（右上角） */
+  .music-btn { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top) + 12px); right: 12px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgba(233, 199, 127, .55); background: rgba(22, 6, 9, .55); color: var(--gold); font: inherit; font-size: 20px; line-height: 1; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: background .2s, color .2s, border-color .2s; }
+  .music-btn .note { display: block; transform: translateY(-1px); }
+  .music-btn.on { background: rgba(233, 199, 127, .16); color: var(--gold-hi); border-color: var(--gold); }
+  .music-btn.on .note { animation: noteBounce 1.2s ease-in-out infinite; }
+  .music-btn:not(.on)::after { content: ""; position: absolute; width: 26px; height: 2px; border-radius: 2px; background: var(--gold); transform: rotate(-45deg); }
+  .music-btn:not(.on) .note { opacity: .4; }
+  @keyframes noteBounce { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(-4px); } }
+  .music-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
   /* 灯笼 */
   .lanterns { position: fixed; inset: 0 0 auto 0; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; z-index: 3; }
   .lantern { position: relative; width: 42px; height: 52px; margin-top: 30px; border-radius: 50% / 46%; background: radial-gradient(circle at 35% 30%, #ff9a6a, #d02a22 58%, #8d0f12); box-shadow: 0 0 26px rgba(255, 90, 50, .4); transform-origin: 50% -30px; animation: swing 5s ease-in-out infinite; }
@@ -169,6 +179,10 @@
   .fortune-tag { display: inline-block; padding: 4px 14px; border: 1px solid var(--red); border-radius: 999px; color: var(--red); font-size: 12px; letter-spacing: .2em; }
   .fortune-text { margin: 16px 0 14px; font-size: 17px; line-height: 1.9; letter-spacing: .04em; }
   .fortune-card small { color: #9a7a58; font-size: 11px; letter-spacing: .1em; }
+  .fortune.closing { animation: fadeOut .26s ease both; }
+  .fortune.closing .fortune-card { animation: cardOut .24s ease both; }
+  @keyframes fadeOut { to { opacity: 0; } }
+  @keyframes cardOut { to { opacity: 0; transform: scale(.92) translateY(10px); } }
 
   .credit { position: relative; z-index: 4; margin: 18px auto 0; padding: 0 18px calc(env(safe-area-inset-bottom) + 18px); max-width: 520px; text-align: center; font-size: 11px; letter-spacing: .04em; line-height: 1.9; color: rgba(249, 233, 191, .35); }
   .credit a { color: rgba(249, 233, 191, .55); text-decoration: none; border-bottom: 1px dotted rgba(249, 233, 191, .25); }
@@ -187,6 +201,10 @@
   <span class="lantern l1"></span>
   <span class="lantern l2"></span>
 </div>
+
+<button class="music-btn on" id="musicBtn" type="button" aria-pressed="true" aria-label="背景音乐开关">
+  <span class="note">♪</span>
+</button>
 
 <main id="stage">
   <button class="cover" id="cover" type="button" aria-label="点亮新年，打开贺卡">
@@ -302,6 +320,7 @@
   var prizeBtn = document.getElementById('prizeBtn');
   var prizeList = document.getElementById('prizeList');
   var prizeListBody = document.getElementById('prizeListBody');
+  var musicBtn = document.getElementById('musicBtn');
 
   /* —— 渲染内容 —— */
   document.getElementById('year').textContent = CONFIG.year;
@@ -542,14 +561,27 @@
     lastFortune = idx;
     fortuneTag.textContent = FORTUNES[idx][0];
     fortuneText.textContent = FORTUNES[idx][1];
-    fortune.hidden = false;
+    openPop(fortune);
     confettiSide();
     boost();
   }
   fortune.addEventListener('click', function (e) {
     e.stopPropagation();
-    fortune.hidden = true;
+    closePop(fortune);
   });
+
+  function openPop(el) {
+    el.classList.remove('closing');
+    el.hidden = false;
+  }
+  function closePop(el) {
+    if (el.hidden) return;
+    el.classList.add('closing');
+    setTimeout(function () {
+      el.hidden = true;
+      el.classList.remove('closing');
+    }, 260);
+  }
 
   /* —— 音效：WebAudio 合成的爆竹声 —— */
   var SFX = (function () {
@@ -702,7 +734,7 @@
     if (!data.luck) data.luck = 88 + ((Math.random() * 12) | 0);
     giftImg.src = makeTicket(data);
     giftHint.textContent = again ? '每人限抽一次 · 长按图片保存找 conNECted 兑奖' : '长按或截图保存，找 conNECted 兑奖';
-    gift.hidden = false;
+    openPop(gift);
   }
   /* —— 一次一人：Supabase 后端（device 主键 = 一台设备只能有一条记录） —— */
   var SUPABASE_URL = 'https://hcblknkxwkltmvjpseab.supabase.co';
@@ -793,12 +825,11 @@
     giftBtn.textContent = '🎁 看看我的礼物';
     try { localStorage.setItem(GIFT_KEY, JSON.stringify(data)); } catch (e) {}
     showGift(data, false);
-    SFX.burst(10);
     confettiSide();
     boost();
   }
   giftBtn.addEventListener('click', drawGift);
-  gift.addEventListener('click', function (e) { e.stopPropagation(); gift.hidden = true; });
+  gift.addEventListener('click', function (e) { e.stopPropagation(); closePop(gift); });
   if (loadGift()) giftBtn.textContent = '🎁 看看我的礼物';
 
   /* —— 奖品一览 —— */
@@ -819,11 +850,36 @@
   }
   function openPrizeList() {
     renderPrizeList({});
-    prizeList.hidden = false;
+    openPop(prizeList);
     fetchTakenPrizes().then(renderPrizeList);
   }
   prizeBtn.addEventListener('click', openPrizeList);
-  prizeList.addEventListener('click', function (e) { e.stopPropagation(); prizeList.hidden = true; });
+  prizeList.addEventListener('click', function (e) { e.stopPropagation(); closePop(prizeList); });
+
+  /* —— 背景音乐（vendor/bgm.mp3，只播一次，末尾已淡出） —— */
+  var bgm = new Audio('vendor/bgm.mp3');
+  bgm.preload = 'auto';
+  bgm.loop = false;
+  function setMusic(want) {
+    if (want) {
+      if (bgm.paused) {
+        if (bgm.ended) bgm.currentTime = 0;
+        var p = bgm.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+      musicBtn.classList.add('on');
+      musicBtn.setAttribute('aria-pressed', 'true');
+    } else {
+      bgm.pause();
+      musicBtn.classList.remove('on');
+      musicBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
+  musicBtn.addEventListener('click', function () { setMusic(!musicBtn.classList.contains('on')); });
+  bgm.addEventListener('ended', function () {
+    musicBtn.classList.remove('on');
+    musicBtn.setAttribute('aria-pressed', 'false');
+  });
 
   /* —— 打开贺卡 —— */
   var opened = false;
@@ -831,6 +887,7 @@
     if (opened) return;
     opened = true;
     SFX.burst(18);
+    if (musicBtn.classList.contains('on')) setMusic(true);
     cover.classList.add('out');
     setTimeout(function () {
       cover.hidden = true;

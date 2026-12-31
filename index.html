@@ -185,6 +185,11 @@
   .gift-btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   .gift-img { display: block; width: 100%; max-width: 280px; margin: 12px auto 10px; border-radius: 10px; box-shadow: 0 12px 26px -12px rgba(0, 0, 0, .5); }
 
+  /* 从屏幕上方飘落的彩带（CSS 合成层动画，页面滚动时也不会卡住） */
+  .rain-layer { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+  .rain-piece { position: absolute; top: -8vh; display: block; border-radius: 2px; animation-name: rainFall; animation-timing-function: linear; animation-fill-mode: forwards; will-change: transform; }
+  @keyframes rainFall { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(var(--dx), 122vh, 0) rotate(var(--rot)); } }
+
   /* 点击爆出的 emoji */
   .pop { position: fixed; z-index: 50; pointer-events: none; user-select: none; animation: popUp .95s cubic-bezier(.2, .7, .3, 1) forwards; }
   @keyframes popUp {
@@ -538,17 +543,26 @@
     window.confetti(Object.assign({}, o, { origin: { x: 0.92, y: 0.7 }, angle: 120 }));
   }
   function confettiRain() {
-    if (reduce || typeof window.confetti !== 'function') return;
-    var end = Date.now() + 1800;
-    (function frame() {
-      window.confetti({
-        particleCount: 4, startVelocity: 0, ticks: 260, gravity: 0.55,
-        drift: Math.random() - 0.5, scalar: 0.8 + Math.random() * 0.6,
-        colors: COLORS, disableForReducedMotion: true,
-        origin: { x: Math.random(), y: -0.05 }
-      });
-      if (Date.now() < end) requestAnimationFrame(frame);
-    })();
+    if (reduce) return;
+    var layer = document.createElement('div');
+    layer.className = 'rain-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    var n = 28;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('span');
+      p.className = 'rain-piece';
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.background = COLORS[(Math.random() * COLORS.length) | 0];
+      p.style.width = (6 + Math.random() * 5) + 'px';
+      p.style.height = (10 + Math.random() * 8) + 'px';
+      p.style.animationDuration = (2.6 + Math.random() * 1.8) + 's';
+      p.style.animationDelay = (Math.random() * 0.9) + 's';
+      p.style.setProperty('--dx', ((Math.random() * 2 - 1) * 14) + 'vw');
+      p.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+      layer.appendChild(p);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 5800);
   }
 
   /* —— 金色飘尘 —— */

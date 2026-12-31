@@ -110,12 +110,12 @@
   .env { position: relative; width: min(330px, 86vw); aspect-ratio: 1.55 / 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .28s ease, opacity .28s ease; will-change: transform; }
   .env:focus-visible { outline: 2px solid var(--gold); outline-offset: 8px; border-radius: 14px; }
   .env.drag { transition: none; cursor: grabbing; }
-  .env.open { transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .45s ease; transform: translateX(120vw) rotate(14deg) !important; opacity: 0 !important; pointer-events: none; }
+  .env.open { transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .45s ease; transform: translateY(-120vh) rotate(-8deg) !important; opacity: 0 !important; pointer-events: none; }
   .env-body { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(140deg, #c04432 0%, #9c2c22 55%, #7d1e18 100%); box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(233, 199, 127, .4); }
   .env-body::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(to bottom left, transparent calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% + 1px), transparent calc(50% + 1px)); }
   .env-flap { position: absolute; left: 0; top: 0; width: 100%; height: 54%; background: linear-gradient(180deg, #d0523f, #a83026); clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 12px 12px 0 0; }
   .env-seal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%; background: #f7eddc; color: #b5402f; display: grid; place-items: center; font-size: 28px; border: 2px solid #e6d5ae; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); z-index: 2; }
-  .env-tear { position: absolute; right: -3px; top: 6%; bottom: 6%; width: 8px; background: repeating-linear-gradient(180deg, #f7eddc 0 7px, transparent 7px 14px); border-radius: 2px; opacity: 0; transition: opacity .2s; z-index: 3; }
+  .env-tear { position: absolute; left: 6%; right: 6%; top: -3px; height: 8px; background: repeating-linear-gradient(90deg, #f7eddc 0 7px, transparent 7px 14px); border-radius: 2px; opacity: 0; transition: opacity .2s; z-index: 3; }
   .env.drag .env-tear { opacity: .9; }
   .env-to { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; letter-spacing: .2em; color: rgba(249, 233, 191, .6); }
   .env-tip { margin: 30px 0 0; font-size: 13px; letter-spacing: .16em; color: rgba(249, 233, 191, .62); animation: blink 2.4s ease-in-out infinite; }
@@ -237,14 +237,14 @@
   </button>
 
   <section class="env-stage" id="envStage" hidden aria-label="拆开信封">
-    <div class="env" id="env" role="button" tabindex="0" aria-label="向右滑动撕开信封">
+    <div class="env" id="env" role="button" tabindex="0" aria-label="向上滑动打开信封">
       <div class="env-body"></div>
       <div class="env-flap" aria-hidden="true"></div>
       <div class="env-seal" aria-hidden="true">福</div>
       <div class="env-tear" aria-hidden="true"></div>
       <div class="env-to" aria-hidden="true">致 · 我的朋友</div>
     </div>
-    <p class="env-tip">按住信封，向右滑动撕开它 →</p>
+    <p class="env-tip">按住信封，向上滑动打开它 ↑</p>
   </section>
 
   <article class="card" id="card" hidden>
@@ -954,27 +954,31 @@
     startDm();
   }
 
-  /* —— 拆信封：按住信封向右滑，滑过阈值撕开 —— */
-  var envDragOn = false, envStartX = 0, envDx = 0, envDone = false;
+  /* —— 拆信封：按住后向上滑打开；按住时左右滑可以拖动一点 —— */
+  var envDragOn = false, envStartX = 0, envStartY = 0, envDx = 0, envUpDy = 0, envDone = false;
   function envDown(e) {
     if (envDragOn || envDone || envStage.hidden) return;
     envDragOn = true;
     envStartX = e.clientX;
+    envStartY = e.clientY;
     env.classList.add('drag');
     try { env.setPointerCapture(e.pointerId); } catch (err) {}
   }
   function envMove(e) {
     if (!envDragOn) return;
-    envDx = Math.max(0, e.clientX - envStartX);
-    var k = Math.min(1, envDx / (window.innerWidth * 0.9));
-    env.style.transform = 'translateX(' + envDx + 'px) rotate(' + (envDx * 0.02) + 'deg)';
-    env.style.opacity = String(1 - k * 0.5);
+    var dx = e.clientX - envStartX;
+    var dy = e.clientY - envStartY;
+    envUpDy = Math.max(0, -dy);
+    envDx = Math.max(-42, Math.min(42, dx));
+    var k = Math.min(1, envUpDy / (window.innerHeight * 0.5));
+    env.style.transform = 'translate(' + envDx + 'px,' + (-envUpDy) + 'px) rotate(' + (envDx * 0.12) + 'deg)';
+    env.style.opacity = String(1 - k * 0.45);
   }
   function envUp() {
     if (!envDragOn) return;
     envDragOn = false;
     env.classList.remove('drag');
-    if (envDx > Math.min(140, window.innerWidth * 0.3)) {
+    if (envUpDy > Math.min(130, window.innerHeight * 0.16)) {
       envDone = true;
       env.classList.add('open');
       setTimeout(showLetter, 460);
@@ -983,6 +987,7 @@
       env.style.opacity = '';
     }
     envDx = 0;
+    envUpDy = 0;
   }
   env.addEventListener('pointerdown', envDown);
   env.addEventListener('pointermove', envMove);

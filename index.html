@@ -71,7 +71,7 @@
     appearance: none; border: 0; background: none; font: inherit; color: inherit;
     width: 100%; min-height: 100vh; min-height: 100dvh;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 88px 0 48px; cursor: pointer; text-align: center;
+    padding: 88px 0 32vh; cursor: pointer; text-align: center;
     transition: opacity .5s ease, transform .5s ease;
   }
   .cover.out { opacity: 0; transform: translateY(-10px) scale(.97); pointer-events: none; }
@@ -106,19 +106,23 @@
   .count { margin: 18px 0 0; font-size: 12px; letter-spacing: .12em; color: rgba(249, 233, 191, .5); font-variant-numeric: tabular-nums; }
 
   /* 拆信封 */
-  .env-stage { position: relative; z-index: 4; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 90px 0 40px; }
-  .env { position: relative; width: min(330px, 86vw); aspect-ratio: 1.55 / 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .28s ease, opacity .28s ease; will-change: transform; }
+  .env-stage { position: fixed; left: 0; right: 0; bottom: 8vh; z-index: 5; display: flex; flex-direction: column; align-items: center; pointer-events: none; transition: transform .75s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+  .env-stage:not(.middle) .env { pointer-events: none; }
+  .env-stage:not(.middle) .env-tip { opacity: 0; visibility: hidden; }
+  .env { position: relative; width: min(330px, 86vw); aspect-ratio: 1.55 / 1; cursor: pointer; user-select: none; -webkit-user-select: none; perspective: 900px; }
   .env:focus-visible { outline: 2px solid var(--gold); outline-offset: 8px; border-radius: 14px; }
-  .env.drag { transition: none; cursor: grabbing; }
-  .env.open { transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .45s ease; transform: translateY(-120vh) rotate(-8deg) !important; opacity: 0 !important; pointer-events: none; }
-  .env-body { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(140deg, #c04432 0%, #9c2c22 55%, #7d1e18 100%); box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(233, 199, 127, .4); }
+  .env.open { pointer-events: none; }
+  .env-body { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(140deg, #c04432 0%, #9c2c22 55%, #7d1e18 100%); box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(233, 199, 127, .4); z-index: 1; }
   .env-body::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(to bottom left, transparent calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% - 1px), rgba(233, 199, 127, .28) calc(50% + 1px), transparent calc(50% + 1px)); }
-  .env-flap { position: absolute; left: 0; top: 0; width: 100%; height: 54%; background: linear-gradient(180deg, #d0523f, #a83026); clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 12px 12px 0 0; }
-  .env-seal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%; background: #f7eddc; color: #b5402f; display: grid; place-items: center; font-size: 28px; border: 2px solid #e6d5ae; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); z-index: 2; }
-  .env-tear { position: absolute; left: 6%; right: 6%; top: -3px; height: 8px; background: repeating-linear-gradient(90deg, #f7eddc 0 7px, transparent 7px 14px); border-radius: 2px; opacity: 0; transition: opacity .2s; z-index: 3; }
-  .env.drag .env-tear { opacity: .9; }
-  .env-to { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; letter-spacing: .2em; color: rgba(249, 233, 191, .6); }
-  .env-tip { margin: 30px 0 0; font-size: 13px; letter-spacing: .16em; color: rgba(249, 233, 191, .62); animation: blink 2.4s ease-in-out infinite; }
+  .env-paper { position: absolute; left: 7%; right: 7%; top: 6%; height: 88%; border-radius: 8px; background: repeating-linear-gradient(180deg, #fffaf0 0 26px, #f3e6cf 26px 28px); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); z-index: 2; opacity: 0; transform: translateY(34%) scale(.92); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .3s ease; }
+  .env.open .env-paper { opacity: 1; transform: translateY(-46%) scale(1); transition: transform .7s cubic-bezier(.2, .8, .2, 1) .2s, opacity .25s ease .15s; }
+  .env-flap { position: absolute; left: 0; top: 0; width: 100%; height: 54%; background: linear-gradient(180deg, #d0523f, #a83026); clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 12px 12px 0 0; transform-origin: 50% 0%; transition: transform .55s ease; backface-visibility: hidden; z-index: 3; }
+  .env.open .env-flap { transform: rotateX(180deg); }
+  .env-seal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%; background: #f7eddc; color: #b5402f; display: grid; place-items: center; font-size: 28px; border: 2px solid #e6d5ae; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); z-index: 4; transition: transform .3s ease, opacity .3s ease; }
+  .env.open .env-seal { transform: translate(-50%, -50%) scale(.5); opacity: 0; }
+  .env-to { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; letter-spacing: .2em; color: rgba(249, 233, 191, .6); z-index: 4; }
+  .env-tip { margin: 30px 0 0; font-size: 13px; letter-spacing: .16em; color: rgba(249, 233, 191, .62); transition: opacity .4s ease .25s; animation: blink 2.4s ease-in-out infinite; }
+  .env-stage.opening .env-tip { opacity: 0; visibility: hidden; }
 
   /* 贺卡 */
   .card {
@@ -201,7 +205,8 @@
   @keyframes fadeOut { to { opacity: 0; } }
   @keyframes cardOut { to { opacity: 0; transform: scale(.92) translateY(10px); } }
 
-  .credit { position: relative; z-index: 4; margin: 18px auto 0; padding: 0 18px calc(env(safe-area-inset-bottom) + 18px); max-width: 520px; text-align: center; font-size: 11px; letter-spacing: .04em; line-height: 1.9; color: rgba(249, 233, 191, .35); }
+  .credit { position: relative; z-index: 4; margin: 18px auto 0; padding: 0 18px calc(env(safe-area-inset-bottom) + 18px); max-width: 520px; text-align: center; font-size: 11px; letter-spacing: .04em; line-height: 1.9; color: rgba(249, 233, 191, .35); visibility: hidden; }
+  body.shown .credit { visibility: visible; }
   .made-by { appearance: none; border: 0; background: none; font: inherit; font-size: 12px; letter-spacing: .18em; color: rgba(249, 233, 191, .55); cursor: pointer; padding: 6px 10px; border-bottom: 1px dotted rgba(249, 233, 191, .3); }
   .made-by:hover { color: var(--gold); }
   .made-by:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -237,15 +242,15 @@
     <p class="count" id="countNewYear"></p>
   </button>
 
-  <section class="env-stage" id="envStage" hidden aria-label="拆开信封">
-    <div class="env" id="env" role="button" tabindex="0" aria-label="向上滑动打开信封">
+  <section class="env-stage" id="envStage" aria-label="拆开信封">
+    <div class="env" id="env" role="button" tabindex="0" aria-label="点击信封中间的福印打开">
       <div class="env-body"></div>
+      <div class="env-paper" aria-hidden="true"></div>
       <div class="env-flap" aria-hidden="true"></div>
       <div class="env-seal" aria-hidden="true">福</div>
-      <div class="env-tear" aria-hidden="true"></div>
       <div class="env-to" aria-hidden="true">致 · 我的朋友</div>
     </div>
-    <p class="env-tip">按住信封，向上滑动打开它 ↑</p>
+    <p class="env-tip">点击信封中间的福印，拆开它</p>
   </section>
 
   <article class="card" id="card" hidden>
@@ -931,23 +936,38 @@
 
   /* —— 打开贺卡 —— */
   var opened = false;
+  var lifted = false;
+  function liftEnv() {
+    if (lifted) return;
+    lifted = true;
+    var r = env.getBoundingClientRect();
+    var dy = (window.innerHeight * 0.5) - (r.top + r.height / 2);
+    envStage.style.transform = 'translateY(' + Math.round(dy) + 'px)';
+    envStage.classList.add('middle');
+  }
   function openCard() {
     if (opened) return;
     opened = true;
     SFX.burst(18);
     if (musicBtn.classList.contains('on')) setMusic(true);
     cover.classList.add('out');
+    if (reduce) {
+      cover.hidden = true;
+      envStage.hidden = true;
+      showLetter();
+      return;
+    }
+    liftEnv();
     setTimeout(function () {
       cover.hidden = true;
-      if (reduce) { showLetter(); return; }
-      envStage.hidden = false;
-    }, reduce ? 0 : 480);
+    }, 480);
   }
   cover.addEventListener('click', openCard);
 
   function showLetter() {
     envStage.hidden = true;
     card.hidden = false;
+    document.body.classList.add('shown');
     var els = card.querySelectorAll('.salute, .line, .timeline, .couplet, .sig');
     for (var i = 0; i < els.length; i++) {
       (function (el, i) {
@@ -959,41 +979,20 @@
     startDm();
   }
 
-  /* —— 拆信封：按住后向上滑打开 —— */
-  var envDragOn = false, envStartY = 0, envUpDy = 0, envDone = false;
-  function envDown(e) {
-    if (envDragOn || envDone || envStage.hidden) return;
-    envDragOn = true;
-    envStartY = e.clientY;
-    env.classList.add('drag');
-    try { env.setPointerCapture(e.pointerId); } catch (err) {}
+  /* —— 点信封中间的封口福印拆开：封舌翻开 → 信纸抽出 → 展开信件 —— */
+  var envDone = false;
+  function openEnvelope() {
+    if (!lifted || envDone || envStage.hidden) return;
+    envDone = true;
+    env.classList.add('open');
+    envStage.classList.add('opening');
+    SFX.burst(8);
+    setTimeout(showLetter, 1200);
   }
-  function envMove(e) {
-    if (!envDragOn) return;
-    var dy = e.clientY - envStartY;
-    envUpDy = Math.max(0, -dy);
-    var k = Math.min(1, envUpDy / (window.innerHeight * 0.5));
-    env.style.transform = 'translateY(' + (-envUpDy) + 'px)';
-    env.style.opacity = String(1 - k * 0.45);
-  }
-  function envUp() {
-    if (!envDragOn) return;
-    envDragOn = false;
-    env.classList.remove('drag');
-    if (envUpDy > Math.min(130, window.innerHeight * 0.16)) {
-      envDone = true;
-      env.classList.add('open');
-      setTimeout(showLetter, 460);
-    } else {
-      env.style.transform = '';
-      env.style.opacity = '';
-    }
-    envUpDy = 0;
-  }
-  env.addEventListener('pointerdown', envDown);
-  env.addEventListener('pointermove', envMove);
-  env.addEventListener('pointerup', envUp);
-  env.addEventListener('pointercancel', envUp);
+  env.addEventListener('click', openEnvelope);
+  env.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); }
+  });
 
   /* —— made by conNECted → 微信收款码 —— */
   madeBy.addEventListener('click', function () { openPop(pay); });

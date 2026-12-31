@@ -501,13 +501,14 @@
     });
     fw.start();
   }
-  /* 越接近 0 点烟花越密：6 小时内从默认强度升到最密，0 点后保持庆祝密度 */
+  /* 越接近 0 点烟花越密：最后 30 分钟才开始变密（平方曲线，前慢后快），0 点后保持庆祝密度 */
   var fwLevel = -1;
   function levelFor(left) {
     if (left <= 0) return 1;
-    var H = 6 * 3600 * 1000;
-    if (left >= H) return 0;
-    return 1 - left / H;
+    var W = 30 * 60 * 1000;
+    if (left >= W) return 0;
+    var p = 1 - left / W;
+    return p * p;
   }
   function fwOptionsFor(p) {
     return {

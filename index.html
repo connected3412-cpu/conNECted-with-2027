@@ -205,6 +205,7 @@
   .made-by { appearance: none; border: 0; background: none; font: inherit; font-size: 12px; letter-spacing: .18em; color: rgba(249, 233, 191, .55); cursor: pointer; padding: 6px 10px; border-bottom: 1px dotted rgba(249, 233, 191, .3); }
   .made-by:hover { color: var(--gold); }
   .made-by:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .oss-note { margin: 4px 0 0; }
   .credit a { color: rgba(249, 233, 191, .55); text-decoration: none; border-bottom: 1px dotted rgba(249, 233, 191, .25); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -309,6 +310,10 @@
 
 <footer class="credit">
   <button class="made-by" id="madeBy" type="button">made by conNECted</button>
+  <p class="oss-note">
+    开源致谢：<a href="https://github.com/crashmax-dev/fireworks-js" target="_blank" rel="noopener">fireworks-js</a>（MIT）·
+    <a href="https://github.com/catdad/canvas-confetti" target="_blank" rel="noopener">canvas-confetti</a>（ISC）
+  </p>
 </footer>
 
 <script src="vendor/fireworks-js.umd.js"></script>

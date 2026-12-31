@@ -132,6 +132,13 @@
   .btn:active { transform: scale(.97); }
   .btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   .gift-row { margin-top: 16px; text-align: center; }
+  .prize-link { display: block; margin: 12px auto 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; letter-spacing: .1em; color: #9a7a58; cursor: pointer; text-decoration: underline dotted; }
+  .prize-link:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .prize-list { list-style: none; margin: 14px 0 8px; padding: 0; text-align: left; }
+  .prize-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed rgba(181, 64, 47, .2); font-size: 13.5px; color: #4a3220; }
+  .prize-list li span:last-child { color: #9a7a58; white-space: nowrap; }
+  .prize-list li.out { opacity: .45; text-decoration: line-through; }
+  .prize-list li.out span:last-child { text-decoration: none; }
   .gift-btn { appearance: none; font: inherit; font-size: 14px; letter-spacing: .12em; padding: 11px 26px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #d4573f, #b5402f); color: #fff3dc; cursor: pointer; box-shadow: 0 10px 22px -10px rgba(181, 64, 47, .75); transition: transform .12s, box-shadow .2s; }
   .gift-btn:hover { box-shadow: 0 12px 26px -10px rgba(181, 64, 47, .9); }
   .gift-btn:active { transform: scale(.96); }
@@ -213,6 +220,7 @@
     </div>
     <div class="gift-row">
       <button class="gift-btn" id="giftBtn" type="button">🎁 拆个小礼物</button>
+      <button class="prize-link" id="prizeBtn" type="button">奖品一览 &amp; 中奖概率</button>
     </div>
   </article>
 </main>
@@ -230,6 +238,14 @@
     <span class="fortune-tag" id="giftTag">兑奖券</span>
     <img class="gift-img" id="giftImg" alt="兑奖券" />
     <small id="giftHint">长按或截图保存，找 conNECted 兑奖 · 点任意处收起</small>
+  </div>
+</div>
+
+<div class="fortune" id="prizeList" hidden role="dialog" aria-label="奖品一览">
+  <div class="fortune-card">
+    <span class="fortune-tag">奖 品 一 览</span>
+    <ul class="prize-list" id="prizeListBody"></ul>
+    <small>限量奖先到先得 · 点任意处收起</small>
   </div>
 </div>
 
@@ -283,6 +299,9 @@
   var giftImg = document.getElementById('giftImg');
   var giftHint = document.getElementById('giftHint');
   var giftBtn = document.getElementById('giftBtn');
+  var prizeBtn = document.getElementById('prizeBtn');
+  var prizeList = document.getElementById('prizeList');
+  var prizeListBody = document.getElementById('prizeListBody');
 
   /* —— 渲染内容 —— */
   document.getElementById('year').textContent = CONFIG.year;
@@ -583,13 +602,18 @@
     '谢谢你是我朋友，这句话我一年说一次，一次顶一年。',
     '新的一年，愿你被世界温柔以待，顺便发财。'
   ];
-  var GIFTS = [
-    { id: 'coupon', icon: '🎫', title: '万能券', desc: '可向 conNECted 兑换：讲一道题 / 陪聊一次 / 帮一个小忙（三选一）' },
-    { id: 'handwrite', icon: '✍️', title: '手写祝福', desc: 'conNECted 亲手写一句专属祝福送给你' },
-    { id: 'sticker', icon: '🐑', title: '新年表情包', desc: '新年限定斗图弹药一份，斗图稳赢' },
-    { id: 'wallpaper', icon: '🖼️', title: '好运壁纸', desc: '2027 好运壁纸一张，屏幕贴满福气' },
-    { id: 'words', icon: '💬', title: '一句真心话', desc: '一句只对你说的真心话' },
-    { id: 'song', icon: '🎤', title: '点歌一首', desc: '点一首歌，conNECted 唱给你听（跑调不负责）' }
+  /* 奖品池：限量奖各 1 份（20 + 8.88 + 6.66 = 35.54 元 ≤ 40 元），其余免费不限量，概率合计 100% */
+  var PRIZES = [
+    { id: 'milktea', icon: '🧋', title: '20 元奶茶', pct: 0.5, limited: true, desc: '大奖！20 元奶茶一杯，凭兑奖券找 conNECted 兑现' },
+    { id: 'red888', icon: '🧧', title: '8.88 元红包', pct: 1, limited: true, desc: '8.88 元红包一个，凭兑奖券找 conNECted 领' },
+    { id: 'red666', icon: '🧧', title: '6.66 元红包', pct: 1.5, limited: true, desc: '6.66 元红包一个，凭兑奖券找 conNECted 领' },
+    { id: 'coupon', icon: '🎫', title: '万能券', pct: 14, desc: '可向 conNECted 兑换：讲一道题 / 陪聊一次 / 帮一个小忙（三选一）' },
+    { id: 'handwrite', icon: '✍️', title: '手写祝福', pct: 14, desc: 'conNECted 亲手写一句专属祝福送给你' },
+    { id: 'sticker', icon: '🐑', title: '新年表情包', pct: 14, desc: '新年限定斗图弹药一份，斗图稳赢' },
+    { id: 'wallpaper', icon: '🖼️', title: '好运壁纸', pct: 14, desc: '2027 好运壁纸一张，屏幕贴满福气' },
+    { id: 'words', icon: '💬', title: '一句真心话', pct: 14, desc: '一句只对你说的真心话' },
+    { id: 'song', icon: '🎤', title: '点歌一首', pct: 13, desc: '点一首歌，conNECted 唱给你听（跑调不负责）' },
+    { id: 'blessing', icon: '🍀', title: '一句祝福', pct: 14, bless: true, desc: '收下这句话，不用兑奖' }
   ];
   function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
   function makeSerial() {
@@ -597,12 +621,29 @@
     for (var i = 0; i < 6; i++) out += s[(Math.random() * s.length) | 0];
     return out;
   }
-  function rollGift() {
-    var g = pick(GIFTS);
-    var data = { id: g.id, icon: g.icon, title: g.title, desc: g.desc, serial: makeSerial() };
-    if (g.id === 'words') data.desc = pick(GIFT_WORDS);
-    if (g.id === 'coupon') data.desc = '可向 conNECted 兑换：' + pick(COUPONS);
-    return data;
+  function freePrizes() {
+    return PRIZES.filter(function (p) { return !p.limited; });
+  }
+  function rollFrom(list) {
+    var total = 0, i;
+    for (i = 0; i < list.length; i++) total += list[i].pct;
+    var r = Math.random() * total, acc = 0;
+    for (i = 0; i < list.length; i++) {
+      acc += list[i].pct;
+      if (r < acc) return list[i];
+    }
+    return list[list.length - 1];
+  }
+  function rollPrize(taken) {
+    var first = rollFrom(PRIZES);
+    if (first.limited && taken && taken[first.id]) return rollFrom(freePrizes());
+    return first;
+  }
+  function prizeToGift(p) {
+    var desc = p.desc;
+    if (p.id === 'words' || p.id === 'blessing') desc = pick(GIFT_WORDS);
+    if (p.id === 'coupon') desc = '可向 conNECted 兑换：' + pick(COUPONS);
+    return { id: p.id, icon: p.icon, title: p.title, desc: desc, serial: makeSerial(), luck: 88 + ((Math.random() * 12) | 0), bless: !!p.bless };
   }
   function loadGift() {
     try { return JSON.parse(localStorage.getItem(GIFT_KEY) || 'null'); } catch (e) { return null; }
@@ -645,9 +686,12 @@
     x.font = '26px "Noto Serif SC", "Songti SC", serif';
     x.fillStyle = 'rgba(255,246,220,.92)';
     wrapText(x, data.desc, 320, 548, 470, 40);
+    x.font = '30px "Noto Serif SC", "Songti SC", serif';
+    x.fillStyle = '#ffd98a';
+    x.fillText('今日运气值 ' + (data.luck || 96), 320, 668);
     x.font = '22px "Noto Serif SC", "Songti SC", serif';
     x.fillStyle = 'rgba(249,233,191,.85)';
-    x.fillText('截图此图 · 找 conNECted 兑奖', 320, 758);
+    x.fillText(data.bless ? '收下这句祝福 · 不用兑奖' : '截图此图 · 找 conNECted 兑奖', 320, 758);
     x.font = '18px "Noto Serif SC", "Songti SC", serif';
     x.fillStyle = 'rgba(249,233,191,.55)';
     x.fillText('No. ' + data.serial, 320, 806);
@@ -655,6 +699,7 @@
   }
   function showGift(data, again) {
     if (!data.serial) data.serial = makeSerial();
+    if (!data.luck) data.luck = 88 + ((Math.random() * 12) | 0);
     giftImg.src = makeTicket(data);
     giftHint.textContent = again ? '每人限抽一次 · 长按图片保存找 conNECted 兑奖' : '长按或截图保存，找 conNECted 兑奖';
     gift.hidden = false;
@@ -688,44 +733,97 @@
       body: JSON.stringify({ device: device, gift: data })
     }).then(function (r) { return r.status === 201; }).catch(function () { return false; });
   }
+  function fetchTakenPrizes() {
+    return fetch(SUPABASE_URL + '/rest/v1/gift_prizes?select=prize', { headers: sbHeaders() })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        var t = {};
+        for (var i = 0; i < rows.length; i++) t[rows[i].prize] = true;
+        return t;
+      })
+      .catch(function () { return {}; });
+  }
+  function claimPrize(id, device) {
+    return fetch(SUPABASE_URL + '/rest/v1/gift_prizes', {
+      method: 'POST', headers: sbHeaders(),
+      body: JSON.stringify({ prize: id, device: device })
+    }).then(function (r) { return r.status === 201; }).catch(function () { return false; });
+  }
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise(function (res) { setTimeout(function () { res(null); }, ms); })]);
+  }
   var drawing = false;
-  function drawGift() {
+  async function drawGift() {
     if (drawing) return;
     var saved = loadGift();
     if (saved) { showGift(saved, true); return; }
     drawing = true;
     giftBtn.disabled = true;
+    giftBtn.textContent = '🎁 拆礼物中…';
     var device = getDevice();
-    var fresh = rollGift();
-    try { localStorage.setItem(GIFT_KEY, JSON.stringify(fresh)); } catch (e) {}
+    var data = null;
+    try {
+      /* 两个查询并行发出，减少等待 */
+      var both = await withTimeout(Promise.all([fetchRemoteGift(device), fetchTakenPrizes()]), 9000);
+      if (both && both[0]) {
+        data = both[0];
+      } else {
+        var taken = (both && both[1]) || {};
+        var choice = rollPrize(taken);
+        if (choice.limited) {
+          var won = await withTimeout(claimPrize(choice.id, device), 9000);
+          if (!won) choice = rollFrom(freePrizes());
+        }
+        data = prizeToGift(choice);
+        /* 写入 gift_draws 不阻塞显示，写完若冲突再以后端为准 */
+        insertRemoteGift(device, data).then(function (ok) {
+          if (ok) return;
+          fetchRemoteGift(device).then(function (again2) {
+            if (again2) {
+              try { localStorage.setItem(GIFT_KEY, JSON.stringify(again2)); } catch (e) {}
+              showGift(again2, true);
+            }
+          });
+        });
+      }
+    } catch (e) {}
+    if (!data) data = prizeToGift(rollFrom(freePrizes()));
     drawing = false;
     giftBtn.disabled = false;
     giftBtn.textContent = '🎁 看看我的礼物';
-    showGift(fresh, false);
+    try { localStorage.setItem(GIFT_KEY, JSON.stringify(data)); } catch (e) {}
+    showGift(data, false);
     SFX.burst(10);
     confettiSide();
     boost();
-    /* 后台同步后端：有历史记录以后端为准；没有就写入 */
-    fetchRemoteGift(device).then(function (remote) {
-      if (remote) {
-        try { localStorage.setItem(GIFT_KEY, JSON.stringify(remote)); } catch (e) {}
-        showGift(remote, true);
-        return;
-      }
-      insertRemoteGift(device, fresh).then(function (ok) {
-        if (ok) return;
-        fetchRemoteGift(device).then(function (again) {
-          if (again) {
-            try { localStorage.setItem(GIFT_KEY, JSON.stringify(again)); } catch (e) {}
-            showGift(again, true);
-          }
-        });
-      });
-    }).catch(function () {});
   }
   giftBtn.addEventListener('click', drawGift);
   gift.addEventListener('click', function (e) { e.stopPropagation(); gift.hidden = true; });
   if (loadGift()) giftBtn.textContent = '🎁 看看我的礼物';
+
+  /* —— 奖品一览 —— */
+  function renderPrizeList(taken) {
+    prizeListBody.innerHTML = '';
+    PRIZES.forEach(function (p) {
+      var li = document.createElement('li');
+      var name = document.createElement('span');
+      name.textContent = p.icon + ' ' + p.title + (p.limited ? '（限 1 份）' : '');
+      var right = document.createElement('span');
+      var out = p.limited && taken[p.id];
+      right.textContent = p.pct + '%' + (p.limited ? (out ? ' 已送出' : ' 可抽') : '');
+      if (out) li.className = 'out';
+      li.appendChild(name);
+      li.appendChild(right);
+      prizeListBody.appendChild(li);
+    });
+  }
+  function openPrizeList() {
+    renderPrizeList({});
+    prizeList.hidden = false;
+    fetchTakenPrizes().then(renderPrizeList);
+  }
+  prizeBtn.addEventListener('click', openPrizeList);
+  prizeList.addEventListener('click', function (e) { e.stopPropagation(); prizeList.hidden = true; });
 
   /* —— 打开贺卡 —— */
   var opened = false;

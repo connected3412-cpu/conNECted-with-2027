@@ -208,8 +208,12 @@
 
   .credit { position: relative; z-index: 4; margin: 18px auto 0; padding: 0 18px calc(env(safe-area-inset-bottom) + 18px); max-width: 520px; text-align: center; font-size: 11px; letter-spacing: .04em; line-height: 1.9; color: rgba(249, 233, 191, .35); visibility: hidden; }
   body.shown .credit { visibility: visible; }
-  .made-by { appearance: none; border: 0; background: none; font: inherit; font-size: 12px; letter-spacing: .18em; color: rgba(249, 233, 191, .55); cursor: pointer; padding: 6px 10px; border-bottom: 1px dotted rgba(249, 233, 191, .3); }
-  .made-by:hover { color: var(--gold); }
+  .made-by { appearance: none; border: 0; background: none; font: inherit; font-size: 12px; letter-spacing: .18em; color: rgba(249, 233, 191, .55); cursor: pointer; padding: 6px 10px; border-bottom: 1px dotted rgba(249, 233, 191, .3); animation: madePulse 2.6s ease-in-out infinite; }
+  @keyframes madePulse {
+    0%, 100% { opacity: .6; transform: translateY(0); color: rgba(249, 233, 191, .55); }
+    50% { opacity: 1; transform: translateY(-2px); color: var(--gold); border-bottom-color: var(--gold); }
+  }
+  .made-by:hover { color: var(--gold); animation: none; }
   .made-by:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .oss-note { margin: 4px 0 0; }
   .credit a { color: rgba(249, 233, 191, .55); text-decoration: none; border-bottom: 1px dotted rgba(249, 233, 191, .25); }

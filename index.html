@@ -132,6 +132,7 @@
     box-shadow: 0 26px 60px -18px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(201, 154, 69, .4), inset 0 0 0 5px rgba(253, 246, 231, .95), inset 0 0 0 6px rgba(201, 154, 69, .22);
     animation: cardIn .7s cubic-bezier(.2, .8, .2, 1) both;
   }
+  .card.flip { animation: none; }
   @keyframes cardIn { from { opacity: 0; transform: translateY(26px) scale(.985); } to { opacity: 1; transform: none; } }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 12px; margin-bottom: 20px; border-bottom: 1px solid rgba(181, 64, 47, .25); font-size: 13px; letter-spacing: .08em; color: #8a6a4a; }
   .head b { font-weight: 600; color: var(--red); letter-spacing: .12em; }
@@ -245,7 +246,7 @@
   <section class="env-stage" id="envStage" aria-label="拆开信封">
     <div class="env" id="env" role="button" tabindex="0" aria-label="点击信封中间的福印打开">
       <div class="env-body"></div>
-      <div class="env-paper" aria-hidden="true"></div>
+      <div class="env-paper" id="envPaper" aria-hidden="true"></div>
       <div class="env-flap" aria-hidden="true"></div>
       <div class="env-seal" aria-hidden="true">福</div>
       <div class="env-to" aria-hidden="true">致 · 我的朋友</div>
@@ -692,13 +693,12 @@
     { id: 'milktea', icon: '🧋', title: '20 元奶茶', pct: 0.5, limited: true, desc: '大奖！20 元奶茶一杯，凭兑奖券找 conNECted 兑现' },
     { id: 'red888', icon: '🧧', title: '8.88 元红包', pct: 1, limited: true, desc: '8.88 元红包一个，凭兑奖券找 conNECted 领' },
     { id: 'red666', icon: '🧧', title: '6.66 元红包', pct: 1.5, limited: true, desc: '6.66 元红包一个，凭兑奖券找 conNECted 领' },
-    { id: 'coupon', icon: '🎫', title: '万能券', pct: 14, desc: '可向 conNECted 兑换：讲一道题 / 陪聊一次 / 帮一个小忙（三选一）' },
-    { id: 'handwrite', icon: '✍️', title: '手写祝福', pct: 14, desc: 'conNECted 亲手写一句专属祝福送给你' },
-    { id: 'sticker', icon: '🐑', title: '新年表情包', pct: 14, desc: '新年限定斗图弹药一份，斗图稳赢' },
-    { id: 'wallpaper', icon: '🖼️', title: '好运壁纸', pct: 14, desc: '2027 好运壁纸一张，屏幕贴满福气' },
-    { id: 'words', icon: '💬', title: '一句真心话', pct: 14, desc: '一句只对你说的真心话' },
-    { id: 'song', icon: '🎤', title: '点歌一首', pct: 13, desc: '点一首歌，conNECted 唱给你听（跑调不负责）' },
-    { id: 'blessing', icon: '🍀', title: '一句祝福', pct: 14, bless: true, desc: '收下这句话，不用兑奖' }
+    { id: 'coupon', icon: '🎫', title: '万能券', pct: 16, desc: '可向 conNECted 兑换：讲一道题 / 陪聊一次 / 帮一个小忙（三选一）' },
+    { id: 'handwrite', icon: '✍️', title: '手写祝福', pct: 16, desc: 'conNECted 亲手写一句专属祝福送给你' },
+    { id: 'sticker', icon: '🐑', title: '新年表情包', pct: 16, desc: '新年限定斗图弹药一份，斗图稳赢' },
+    { id: 'wallpaper', icon: '🖼️', title: '好运壁纸', pct: 16, desc: '2027 好运壁纸一张，屏幕贴满福气' },
+    { id: 'words', icon: '💬', title: '一句真心话', pct: 16, desc: '一句只对你说的真心话' },
+    { id: 'blessing', icon: '🍀', title: '一句祝福', pct: 17, bless: true, desc: '收下这句话，不用兑奖' }
   ];
   function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
   function makeSerial() {
@@ -965,13 +965,35 @@
   cover.addEventListener('click', openCard);
 
   function showLetter() {
+    var paperEl = document.getElementById('envPaper');
+    var pr = paperEl ? paperEl.getBoundingClientRect() : null;
     envStage.hidden = true;
     card.hidden = false;
     document.body.classList.add('shown');
+    var delay = 260;
+    if (!reduce && pr && pr.width > 0) {
+      var cr = card.getBoundingClientRect();
+      if (cr.width > 0) {
+        var s = pr.width / cr.width;
+        card.classList.add('flip');
+        card.style.transition = 'none';
+        card.style.transformOrigin = 'top left';
+        card.style.transform = 'translate(' + (pr.left - cr.left) + 'px,' + (pr.top - cr.top) + 'px) scale(' + s + ')';
+        card.style.opacity = '0.9';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            card.style.transition = 'transform .6s cubic-bezier(.2, .8, .2, 1), opacity .45s ease';
+            card.style.transform = 'none';
+            card.style.opacity = '1';
+          });
+        });
+        delay = 480;
+      }
+    }
     var els = card.querySelectorAll('.salute, .line, .timeline, .couplet, .sig');
     for (var i = 0; i < els.length; i++) {
       (function (el, i) {
-        setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : 260 + i * 150);
+        setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : delay + i * 150);
       })(els[i], i);
     }
     confettiSide();

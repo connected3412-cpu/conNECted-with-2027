@@ -77,7 +77,14 @@
   .cover.out { opacity: 0; transform: translateY(-10px) scale(.97); pointer-events: none; }
   .cover.nudge { animation: nudge .36s ease; }
   @keyframes nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  body.locked .count { font-size: 15px; letter-spacing: .14em; color: var(--gold); }
+  body.locked #countNewYear { display: none; }
+  .clock { display: none; align-items: baseline; justify-content: center; gap: 8px; margin: 14px 0 2px; }
+  body.locked .clock { display: flex; }
+  .clock-unit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .clock-unit span { font-size: 44px; font-weight: 700; line-height: 1; color: var(--gold-hi); font-variant-numeric: tabular-nums; text-shadow: 0 0 20px rgba(255, 200, 110, .35); }
+  .clock-unit small { font-size: 11px; letter-spacing: .2em; color: rgba(249, 233, 191, .55); }
+  .clock-colon { font-size: 34px; color: var(--gold); transform: translateY(-8px); animation: colBlink 1s step-end infinite; }
+  @keyframes colBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
   .cover:focus-visible { outline: 2px solid var(--gold); outline-offset: -10px; border-radius: 18px; }
   .zodiac { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 13px; letter-spacing: .32em; color: var(--gold); opacity: .85; }
   .zodiac .dot { opacity: .5; }
@@ -245,6 +252,13 @@
     <div class="zodiac"><span>丁未</span><span class="dot">·</span><span>羊年</span></div>
     <div class="year" id="year">2027</div>
     <div class="sub">新年快乐</div>
+    <div class="clock" id="clock" aria-hidden="true">
+      <div class="clock-unit"><span id="clockH">00</span><small>时</small></div>
+      <span class="clock-colon">:</span>
+      <div class="clock-unit"><span id="clockM">00</span><small>分</small></div>
+      <span class="clock-colon">:</span>
+      <div class="clock-unit"><span id="clockS">00</span><small>秒</small></div>
+    </div>
     <div class="seal" aria-hidden="true">福</div>
     <p class="tip" id="coverTip">轻触屏幕 · 点亮新年<small>（点一下不会爆炸）</small></p>
     <p class="count" id="countNewYear"></p>
@@ -418,6 +432,9 @@
   var targetSP = new Date(CONFIG.springFestival[0], CONFIG.springFestival[1], CONFIG.springFestival[2], 0, 0, 0).getTime();
   /* 2027-01-01 00:00 之前锁定：只能看倒计时，不能拆信 */
   var coverTip = document.getElementById('coverTip');
+  var clockH = document.getElementById('clockH');
+  var clockM = document.getElementById('clockM');
+  var clockS = document.getElementById('clockS');
   var TIP_OPEN = '轻触屏幕 · 点亮新年<small>（点一下不会爆炸）</small>';
   var TIP_LOCK = '还没到 ' + CONFIG.year + ' · 倒计时结束才能拆信<small>到了 0 点，轻触屏幕打开</small>';
   var locked = Date.now() < targetNY;
@@ -438,6 +455,9 @@
       s %= 86400;
       countNY.textContent = (d > 0 ? '距 ' + CONFIG.year + ' 还有 ' + d + ' 天 ' : '距 ' + CONFIG.year + ' 还有 ') +
         pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+      clockH.textContent = pad(d * 24 + Math.floor(s / 3600));
+      clockM.textContent = pad(Math.floor((s % 3600) / 60));
+      clockS.textContent = pad(s % 60);
     }
     var leftSP = targetSP - now;
     if (leftSP <= 0) {

@@ -118,6 +118,13 @@
   .head b { font-weight: 600; color: var(--red); letter-spacing: .12em; }
   .line { margin: 0 0 1em; font-size: 16.5px; line-height: 2; letter-spacing: .02em; color: var(--ink); text-align: justify; opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
   .line.in { opacity: 1; transform: none; }
+  .timeline { margin: 6px 0 20px; padding-left: 16px; border-left: 1px solid rgba(181, 64, 47, .3); opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
+  .timeline.in { opacity: 1; transform: none; }
+  .tl-item { position: relative; padding-bottom: 14px; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-item::before { content: ""; position: absolute; left: -20px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px rgba(181, 64, 47, .14); }
+  .tl-k { display: block; margin-bottom: 2px; font-size: 12px; letter-spacing: .18em; color: var(--red); }
+  .tl-v { margin: 0; font-size: 14px; line-height: 1.75; color: #5d3d28; }
   .couplet { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 20px 0 4px; padding: 11px 0; border-top: 1px dashed rgba(181, 64, 47, .32); border-bottom: 1px dashed rgba(181, 64, 47, .32); font-size: 14px; letter-spacing: .14em; color: var(--red); opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
   .couplet.in { opacity: 1; transform: none; }
   .couplet i { font-style: normal; opacity: .45; }
@@ -196,6 +203,7 @@
       <b id="yearTag">2027</b>
     </header>
     <div id="lines"></div>
+    <div class="timeline" id="timeline"></div>
     <div class="couplet" id="couplet"><span>岁岁常欢愉</span><i>·</i><span>年年皆胜意</span></div>
     <footer class="sig" id="sig">
       <span class="stamp" id="stamp" role="button" tabindex="0" aria-label="点一下福字">福</span>
@@ -235,15 +243,25 @@
   var CONFIG = {
     year: 2027,
     springFestival: [2027, 1, 6], /* 2027 春节：2 月 6 日 */
-    to: '屏幕那头的你',
+    to: '一起熬过初三的你',
     sign: 'conNECted',
     musicUrl: '', /* 填音频路径（如 'vendor/music.mp3'）就用音频文件；留空用内置八音盒 */
     lines: [
       '见字如面。这张贺卡是我亲手敲的，每个字都算数。',
-      '谢谢你这一年听我扯淡、陪我熬过一些不太容易的时刻。',
-      '新的一年，愿你想要的都得到，想躲的都绕开；睡得香、吃得好、钱包鼓、心不累。',
-      '愿你的努力都有回响，愿你的好运气来得理直气壮。',
+      '今年好像是过得最快的一年。初三的卷子、倒计时牌、晚自习的灯，还有永远睡不够的觉——一眨眼，就全变成回忆了。',
+      '中考完走出考场那天，天特别亮，风特别大，我们像刚被放学的小学生。熬了一整年，结束也就一瞬间。',
+      '九月，我们各自走进了高中。新学校、新课表、新同桌，早读来得更早了，题也没变少。',
+      '还好有些东西没变。比如课间一起吐槽的默契，比如有些话不用说你也懂。',
+      '谢谢你这一年听我扯淡，也谢谢你陪我熬过那些不太容易的时刻。',
+      '新的一年，愿你的高中生活按你想要的样子来：考得顺、同桌好、烦恼少、觉够睡。',
+      '愿你想要的都得到，想躲的都绕开；睡得香、吃得好、钱包鼓、心不累。',
+      '也愿我们不管是天天见面还是各忙各的，都还是能随时说上话的老朋友。',
       '过年了，吃好喝好，少熬点夜。我们都要好好的。'
+    ],
+    timeline: [
+      ['初三', '和卷子、倒计时牌、晚自习的灯死磕的日子'],
+      ['中考', '走出考场那天，天很亮，风很大'],
+      ['高一', '新学校、新课表、新同桌']
     ]
   };
   /* ================================ */
@@ -276,6 +294,20 @@
     p.className = 'line';
     p.textContent = text;
     linesEl.appendChild(p);
+  });
+  var tlEl = document.getElementById('timeline');
+  (CONFIG.timeline || []).forEach(function (item) {
+    var d = document.createElement('div');
+    d.className = 'tl-item';
+    var k = document.createElement('span');
+    k.className = 'tl-k';
+    k.textContent = item[0];
+    var v = document.createElement('p');
+    v.className = 'tl-v';
+    v.textContent = item[1];
+    d.appendChild(k);
+    d.appendChild(v);
+    tlEl.appendChild(d);
   });
 
   /* —— 倒计时 —— */
@@ -523,7 +555,7 @@
     function tone(freq, when, dur) {
       var g = ac.createGain();
       g.gain.setValueAtTime(0.0001, when);
-      g.gain.exponentialRampToValueAtTime(0.16, when + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.32, when + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.2, dur * 0.92));
       g.connect(master);
       var o = ac.createOscillator();
@@ -537,7 +569,7 @@
       o2.type = 'sine';
       o2.frequency.setValueAtTime(freq * 2, when);
       g2.gain.setValueAtTime(0.0001, when);
-      g2.gain.exponentialRampToValueAtTime(0.05, when + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.1, when + 0.01);
       g2.gain.exponentialRampToValueAtTime(0.0001, when + dur * 0.5);
       o2.connect(g2);
       g2.connect(master);
@@ -559,7 +591,7 @@
       if (ac) return;
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = 0.5;
+      master.gain.value = 0.9;
       master.connect(ac.destination);
     }
     return {
@@ -581,6 +613,13 @@
     musicBtn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
   }
   musicBtn.addEventListener('click', function () { setMusic(!musicOn); });
+  /* 微信 / iOS 偶尔会把音频挂起：任何一次触摸都再唤醒一下 */
+  document.addEventListener('pointerdown', function () {
+    if (musicOn && player.resume) player.resume();
+  }, { passive: true });
+  document.addEventListener('WeixinJSBridgeReady', function () {
+    if (musicOn) player.start();
+  }, false);
 
   /* —— 打开贺卡 —— */
   var opened = false;
@@ -592,7 +631,7 @@
     setTimeout(function () {
       cover.hidden = true;
       card.hidden = false;
-      var els = card.querySelectorAll('.line, .couplet, .sig');
+      var els = card.querySelectorAll('.line, .timeline, .couplet, .sig');
       for (var i = 0; i < els.length; i++) {
         (function (el, i) {
           setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : 260 + i * 150);

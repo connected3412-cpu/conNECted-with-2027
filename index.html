@@ -764,9 +764,9 @@
   ];
   /* 奖品池：限量奖各 1 份（20 + 8.88 + 6.66 = 35.54 元 ≤ 40 元），其余免费不限量，概率合计 100% */
   var PRIZES = [
-    { id: 'milktea', icon: '🧋', title: '20 元奶茶', pct: 0.5, limited: true, desc: '大奖！20 元奶茶一杯，凭兑奖券找 conNECted 兑现' },
-    { id: 'red888', icon: '🧧', title: '8.88 元红包', pct: 1, limited: true, desc: '8.88 元红包一个，凭兑奖券找 conNECted 领' },
-    { id: 'red666', icon: '🧧', title: '6.66 元红包', pct: 1.5, limited: true, desc: '6.66 元红包一个，凭兑奖券找 conNECted 领' },
+    { id: 'milktea', icon: '🧋', title: '20 元奶茶', pct: 0.5, limited: 1, desc: '大奖！20 元奶茶一杯，凭兑奖券找 conNECted 兑现' },
+    { id: 'red888', icon: '🧧', title: '8.88 元红包', pct: 1, limited: 4, desc: '8.88 元红包一个，凭兑奖券找 conNECted 领' },
+    { id: 'red666', icon: '🧧', title: '6.66 元红包', pct: 1.5, limited: 4, desc: '6.66 元红包一个，凭兑奖券找 conNECted 领' },
     { id: 'coupon', icon: '🎫', title: '万能券', pct: 16, desc: '可向 conNECted 兑换：讲一道题 / 陪聊一次 / 帮一个小忙（三选一）' },
     { id: 'handwrite', icon: '✍️', title: '手写祝福', pct: 16, desc: 'conNECted 亲手写一句专属祝福送给你' },
     { id: 'sticker', icon: '🐑', title: '新年表情包', pct: 16, desc: '新年限定斗图弹药一份，斗图稳赢' },
@@ -795,7 +795,7 @@
   }
   function rollPrize(taken) {
     var first = rollFrom(PRIZES);
-    if (first.limited && taken && taken[first.id]) return rollFrom(freePrizes());
+    if (first.limited && taken && (taken[first.id] || 0) >= first.limited) return rollFrom(freePrizes());
     return first;
   }
   function prizeToGift(p) {
@@ -897,16 +897,28 @@
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         var t = {};
-        for (var i = 0; i < rows.length; i++) t[rows[i].prize] = true;
+        for (var i = 0; i < rows.length; i++) {
+          var k = String(rows[i].prize).split('#')[0];
+          t[k] = (t[k] || 0) + 1;
+        }
         return t;
       })
       .catch(function () { return {}; });
   }
-  function claimPrize(id, device) {
-    return fetch(SUPABASE_URL + '/rest/v1/gift_prizes', {
-      method: 'POST', headers: sbHeaders(),
-      body: JSON.stringify({ prize: id, device: device })
-    }).then(function (r) { return r.status === 201; }).catch(function () { return false; });
+  function claimPrize(id, device, limit) {
+    /* 用主键 slot 抢位：id#1 … id#N，主键冲突（409）就试下一个，抢满为止 */
+    var slot = 1;
+    function attempt() {
+      if (slot > (limit || 1)) return Promise.resolve(false);
+      var key = id + '#' + slot;
+      slot++;
+      return fetch(SUPABASE_URL + '/rest/v1/gift_prizes', {
+        method: 'POST', headers: sbHeaders(),
+        body: JSON.stringify({ prize: key, device: device })
+      }).then(function (r) { return r.status === 201 ? true : attempt(); })
+        .catch(function () { return false; });
+    }
+    return attempt();
   }
   function withTimeout(p, ms) {
     return Promise.race([p, new Promise(function (res) { setTimeout(function () { res(null); }, ms); })]);
@@ -930,7 +942,7 @@
         var taken = (both && both[1]) || {};
         var choice = rollPrize(taken);
         if (choice.limited) {
-          var won = await withTimeout(claimPrize(choice.id, device), 9000);
+          var won = await withTimeout(claimPrize(choice.id, device, choice.limited), 9000);
           if (!won) choice = rollFrom(freePrizes());
         }
         data = prizeToGift(choice);
@@ -965,10 +977,11 @@
     PRIZES.forEach(function (p) {
       var li = document.createElement('li');
       var name = document.createElement('span');
-      name.textContent = p.icon + ' ' + p.title + (p.limited ? '（限 1 份）' : '');
+      name.textContent = p.icon + ' ' + p.title + (p.limited ? '（限 ' + p.limited + ' 份）' : '');
       var right = document.createElement('span');
-      var out = p.limited && taken[p.id];
-      right.textContent = p.pct + '%' + (p.limited ? (out ? ' 已送出' : ' 可抽') : '');
+      var used = taken[p.id] || 0;
+      var out = p.limited && used >= p.limited;
+      right.textContent = p.pct + '%' + (p.limited ? (out ? ' 已送完' : ' 剩 ' + (p.limited - used) + ' 份') : '');
       if (out) li.className = 'out';
       li.appendChild(name);
       li.appendChild(right);

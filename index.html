@@ -118,6 +118,8 @@
   .head b { font-weight: 600; color: var(--red); letter-spacing: .12em; }
   .line { margin: 0 0 1em; font-size: 16.5px; line-height: 2; letter-spacing: .02em; color: var(--ink); text-align: justify; opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
   .line.in { opacity: 1; transform: none; }
+  .salute { margin: 0 0 14px; font-size: 17px; font-weight: 600; letter-spacing: .08em; color: var(--ink); opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
+  .salute.in { opacity: 1; transform: none; }
   .timeline { margin: 6px 0 20px; padding-left: 16px; border-left: 1px solid rgba(181, 64, 47, .3); opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
   .timeline.in { opacity: 1; transform: none; }
   .tl-item { position: relative; padding-bottom: 14px; }
@@ -139,6 +141,14 @@
   .btn:hover { background: var(--red); color: #fff5e6; }
   .btn:active { transform: scale(.97); }
   .btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .gift-row { margin-top: 16px; text-align: center; }
+  .gift-btn { appearance: none; font: inherit; font-size: 14px; letter-spacing: .12em; padding: 11px 26px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #d4573f, #b5402f); color: #fff3dc; cursor: pointer; box-shadow: 0 10px 22px -10px rgba(181, 64, 47, .75); transition: transform .12s, box-shadow .2s; }
+  .gift-btn:hover { box-shadow: 0 12px 26px -10px rgba(181, 64, 47, .9); }
+  .gift-btn:active { transform: scale(.96); }
+  .gift-btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .gift-icon { margin: 8px 0 4px; font-size: 52px; line-height: 1.1; }
+  .gift-desc { margin: 0 0 12px; font-size: 14.5px; line-height: 1.8; color: #5d3d28; }
+  .gift-code { margin: 4px 0 10px; font-size: 15px; font-weight: 600; letter-spacing: .1em; color: var(--red); user-select: all; -webkit-user-select: all; }
 
   /* 点击爆出的 emoji */
   .pop { position: fixed; z-index: 50; pointer-events: none; user-select: none; animation: popUp .95s cubic-bezier(.2, .7, .3, 1) forwards; }
@@ -199,9 +209,10 @@
 
   <article class="card" id="card" hidden>
     <header class="head">
-      <span id="to">致 屏幕那头的你</span>
+      <span id="to">一封信</span>
       <b id="yearTag">2027</b>
     </header>
+    <p class="salute" id="salute">我的朋友：</p>
     <div id="lines"></div>
     <div class="timeline" id="timeline"></div>
     <div class="couplet" id="couplet"><span>岁岁常欢愉</span><i>·</i><span>年年皆胜意</span></div>
@@ -216,6 +227,9 @@
       <button class="btn" id="draw" type="button">抽个新年签</button>
       <button class="btn" id="share" type="button">分享给朋友</button>
     </div>
+    <div class="gift-row">
+      <button class="gift-btn" id="giftBtn" type="button">🎁 拆个小礼物</button>
+    </div>
   </article>
 </main>
 
@@ -224,6 +238,17 @@
     <span class="fortune-tag" id="fortuneTag">上上签</span>
     <p class="fortune-text" id="fortuneText"></p>
     <small>点任意处收下这张签</small>
+  </div>
+</div>
+
+<div class="fortune" id="gift" hidden role="dialog" aria-label="小礼物">
+  <div class="fortune-card">
+    <span class="fortune-tag" id="giftTag">小礼物</span>
+    <div class="gift-icon" id="giftIcon">🎁</div>
+    <p class="fortune-text" id="giftTitle"></p>
+    <p class="gift-desc" id="giftDesc"></p>
+    <p class="gift-code" id="giftCode" hidden></p>
+    <small id="giftHint">点任意处收起</small>
   </div>
 </div>
 
@@ -243,7 +268,7 @@
   var CONFIG = {
     year: 2027,
     springFestival: [2027, 1, 6], /* 2027 春节：2 月 6 日 */
-    to: '我的朋友们',
+    head: '一封信',
     sign: 'conNECted',
     musicUrl: '', /* 填音频路径（如 'vendor/music.mp3'）就用音频文件；留空用内置八音盒 */
     lines: [
@@ -276,11 +301,18 @@
   var fortune = document.getElementById('fortune');
   var fortuneTag = document.getElementById('fortuneTag');
   var fortuneText = document.getElementById('fortuneText');
+  var gift = document.getElementById('gift');
+  var giftIcon = document.getElementById('giftIcon');
+  var giftTitle = document.getElementById('giftTitle');
+  var giftDesc = document.getElementById('giftDesc');
+  var giftCode = document.getElementById('giftCode');
+  var giftHint = document.getElementById('giftHint');
+  var giftBtn = document.getElementById('giftBtn');
 
   /* —— 渲染内容 —— */
   document.getElementById('year').textContent = CONFIG.year;
   document.getElementById('yearTag').textContent = CONFIG.year;
-  document.getElementById('to').textContent = '致 ' + CONFIG.to;
+  document.getElementById('to').textContent = CONFIG.head || '一封信';
   document.getElementById('who').firstChild.nodeValue = CONFIG.sign;
   document.title = CONFIG.year + ' 新年快乐 · ' + CONFIG.sign;
   CONFIG.lines.forEach(function (text) {
@@ -524,6 +556,74 @@
     fortune.hidden = true;
   });
 
+  /* —— 小礼物 —— */
+  var GIFT_KEY = 'conn-2027-gift';
+  var RED_PACKETS = [66, 88, 188, 288, 520, 666, 888, 999]; /* 单位分，最高 9.99 元 */
+  var COUPONS = ['讲一道题', '陪聊一次', '帮一个小忙'];
+  var GIFT_WORDS = [
+    '新的一年，你一定会被自己惊艳到。',
+    '你比自己以为的更厉害。',
+    '2027，好运正在往你这边赶路。',
+    '谢谢你是我朋友，这句话我一年说一次，一次顶一年。',
+    '新的一年，愿你被世界温柔以待，顺便发财。'
+  ];
+  var GIFTS = [
+    { id: 'hongbao', icon: '🧧', title: '随机小红包' },
+    { id: 'coupon', icon: '🎫', title: '万能券' },
+    { id: 'sticker', icon: '🐑', title: '新年表情包' },
+    { id: 'wallpaper', icon: '🖼️', title: '好运壁纸' },
+    { id: 'words', icon: '💬', title: '一句真心话' }
+  ];
+  function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+  function makeCode() {
+    var s = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    for (var i = 0; i < 6; i++) out += s[(Math.random() * s.length) | 0];
+    return out;
+  }
+  function rollGift() {
+    var g = pick(GIFTS);
+    var data = { id: g.id, icon: g.icon, title: g.title, desc: '', code: '' };
+    if (g.id === 'hongbao') {
+      data.amount = (pick(RED_PACKETS) / 100).toFixed(2);
+      data.desc = '恭喜抽中 ' + data.amount + ' 元小红包！记住兑换码，私聊 conNECted 领取。';
+      data.code = 'HB-' + makeCode();
+    } else if (g.id === 'coupon') {
+      data.desc = '万能券一张：可向 conNECted 兑换「' + pick(COUPONS) + '」。截图给 conNECted 兑奖。';
+    } else if (g.id === 'sticker') {
+      data.desc = '送你一张新年表情包，斗图稳赢。';
+    } else if (g.id === 'wallpaper') {
+      data.desc = '送你一张 2027 好运壁纸：屏幕贴满「福」字，好运挡不住。';
+    } else {
+      data.desc = pick(GIFT_WORDS);
+    }
+    return data;
+  }
+  function loadGift() {
+    try { return JSON.parse(localStorage.getItem(GIFT_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function showGift(data, again) {
+    giftIcon.textContent = data.icon;
+    giftTitle.textContent = data.title;
+    giftDesc.textContent = data.desc;
+    giftCode.hidden = !data.code;
+    giftCode.textContent = data.code ? '兑换码 ' + data.code : '';
+    giftHint.textContent = again ? '每人限抽一次 · 点任意处收起' : '点任意处收起';
+    gift.hidden = false;
+  }
+  function drawGift() {
+    var saved = loadGift();
+    if (saved) { showGift(saved, true); return; }
+    var data = rollGift();
+    try { localStorage.setItem(GIFT_KEY, JSON.stringify(data)); } catch (e) {}
+    giftBtn.textContent = '🎁 看看我的礼物';
+    showGift(data, false);
+    confettiSide();
+    boost();
+  }
+  giftBtn.addEventListener('click', drawGift);
+  gift.addEventListener('click', function (e) { e.stopPropagation(); gift.hidden = true; });
+  if (loadGift()) giftBtn.textContent = '🎁 看看我的礼物';
+
   /* —— 背景音乐 —— */
   var musicOn = false;
   function makePlayer() {
@@ -627,7 +727,7 @@
     setTimeout(function () {
       cover.hidden = true;
       card.hidden = false;
-      var els = card.querySelectorAll('.line, .timeline, .couplet, .sig');
+      var els = card.querySelectorAll('.salute, .line, .timeline, .couplet, .sig');
       for (var i = 0; i < els.length; i++) {
         (function (el, i) {
           setTimeout(function () { el.classList.add('in'); }, reduce ? 0 : 260 + i * 150);
